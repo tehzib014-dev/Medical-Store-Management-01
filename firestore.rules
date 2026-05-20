@@ -1,0 +1,287 @@
+// Firestore Security Rules for Medical Store Management MVP
+// This file defines role-based access control for all collections
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function getUserPermissions() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions;
+    }
+
+    function isSuperAdmin() {
+      return getUserRole() == 'superAdmin';
+    }
+
+    function isAdmin() {
+      return getUserRole() in ['superAdmin', 'admin'];
+    }
+
+    function isStaff() {
+      return request.auth != null;
+    }
+
+    function hasPermission(permission) {
+      return permission in getUserPermissions();
+    }
+
+    function isOwnUser() {
+      return request.auth.uid == resource.data.uid;
+    }
+
+    function canManageUser(targetRole) {
+      let userRole = getUserRole();
+      return (userRole == 'superAdmin') || 
+             (userRole == 'admin' && targetRole == 'staff');
+    }
+
+    // USERS Collection
+    match /users/{uid} {
+      // Read: Users can read their own data, admins can read staff
+      allow read: if isAuthenticated() && (
+        uid == request.auth.uid || 
+        (isAdmin() && get(/databases/$(database)/documents/users/$(uid)).data.role in ['staff', 'admin']) ||
+        isSuperAdmin()
+      );
+
+      // Create: Only superAdmin can create, or admin can create staff
+      allow create: if isSuperAdmin() ||
+        (isAdmin() && request.resource.data.role == 'staff' &&
+         request.resource.data.get('createdBy', '') == request.auth.uid &&
+         request.resource.data.accountStatus == 'active');
+
+      // Update: Users can update own profile (limited fields), admins can update staff
+      allow update: if isAuthenticated() && (
+        (uid == request.auth.uid && 
+         !('role' in request.resource.data.keys()) &&
+         !('accountStatus' in request.resource.data.keys()) &&
+         !('permissions' in request.resource.data.keys())) ||
+        (canManageUser(resource.data.role) && request.resource.data.uid == resource.data.uid) ||
+        isSuperAdmin()
+      );
+
+      // Delete: Only superAdmin
+      allow delete: if isSuperAdmin();
+    }
+
+    // ROLES Collection
+    match /roles/{roleId} {
+      // Read: All authenticated users
+      allow read: if isAuthenticated();
+
+      // Write: Only superAdmin
+      allow write: if isSuperAdmin();
+    }
+
+    // PERMISSIONS Collection
+    match /permissions/{permissionId} {
+      // Read: All authenticated users
+      allow read: if isAuthenticated();
+
+      // Write: Only superAdmin
+      allow write: if isSuperAdmin();
+    }
+
+    // SESSIONS Collection
+    match /sessions/{sessionId} {
+      // Read: Users can read their own sessions, admins can read all
+      allow read: if isAuthenticated() && (
+        request.resource.data.uid == request.auth.uid ||
+        isSuperAdmin()
+      );
+
+      // Create: Only during authentication
+      allow create: if isAuthenticated() && 
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.isActive == true;
+
+      // Update: Users can update their own session, admins can revoke
+      allow update: if isAuthenticated() && (
+        (request.resource.data.uid == request.auth.uid) ||
+        (isSuperAdmin() && 'isActive' in request.resource.data.keys())
+      );
+
+      // Delete: Only superAdmin can delete sessions
+      allow delete: if isSuperAdmin();
+    }
+
+    // BLACKLISTED TOKENS Collection
+    match /blacklistedTokens/{tokenId} {
+      // Read: Only superAdmin
+      allow read: if isSuperAdmin();
+
+      // Create: During logout or token revocation
+      allow create: if isAuthenticated() && (
+        request.resource.data.uid == request.auth.uid ||
+        isSuperAdmin()
+      );
+
+      // Delete: Only superAdmin (auto-delete by TTL)
+      allow delete: if isSuperAdmin();
+    }
+
+    // LOGIN ACTIVITY Collection
+    match /loginActivity/{activityId} {
+      // Read: Admins can read all activities, users can read their own
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        (request.resource.data.uid == request.auth.uid)
+      );
+
+      // Create: System writes only
+      allow create: if isAuthenticated();
+
+      // Write operations not allowed
+      allow update, delete: if false;
+    }
+
+    // AUDIT LOGS Collection
+    match /auditLogs/{logId} {
+      // Read: Only superAdmin and admin
+      allow read: if isAuthenticated() && isAdmin();
+
+      // Create: System writes only
+      allow create: if isAuthenticated();
+
+      // Write operations not allowed
+      allow update, delete: if false;
+    }
+
+    // USER MANAGEMENT Collection (Admin-created users tracking)
+    match /userManagement/{managementId} {
+      // Read: Only superAdmin and creating admin
+      allow read: if isAuthenticated() && (
+        isSuperAdmin() ||
+        (isAdmin() && request.resource.data.createdBy == request.auth.uid)
+      );
+
+      // Create: Admins creating staff
+      allow create: if isAdmin() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Update: Creating admin or superAdmin
+      allow update: if isSuperAdmin() ||
+        (isAuthenticated() && request.resource.data.createdBy == request.auth.uid);
+
+      // Delete: Only superAdmin
+      allow delete: if isSuperAdmin();
+    }
+
+    // INVENTORY Collection (existing - apply role-based rules)
+    match /inventory/{inventoryId} {
+      // Read: All authenticated users
+      allow read: if isAuthenticated();
+
+      // Create: Admin and staff with permission
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        (hasPermission('inventory.create') && resource.data.get('createdBy', '') == request.auth.uid)
+      );
+
+      // Update: Creator or admin
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.createdBy == request.auth.uid && hasPermission('inventory.update'))
+      );
+
+      // Delete: Only admin
+      allow delete: if isAdmin();
+    }
+
+    // BILLING Collection
+    match /billing/{billingId} {
+      // Read: Creator, admin, or superAdmin
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Create: Staff and admin
+      allow create: if isAuthenticated() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Update: Creator or admin
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Delete: Only admin
+      allow delete: if isAdmin();
+    }
+
+    // PURCHASES Collection
+    match /purchases/{purchaseId} {
+      // Read: Creator, admin, or superAdmin
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Create: Admin and staff
+      allow create: if isAuthenticated() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Update: Creator or admin
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.createdBy == request.auth.uid && isStaff())
+      );
+
+      // Delete: Only admin
+      allow delete: if isAdmin();
+    }
+
+    // SUPPLIERS Collection
+    match /suppliers/{supplierId} {
+      // Read: All authenticated users
+      allow read: if isAuthenticated();
+
+      // Create: Only admin
+      allow create: if isAdmin() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Update: Only admin
+      allow update: if isAdmin();
+
+      // Delete: Only admin
+      allow delete: if isAdmin();
+    }
+
+    // REPORTS Collection
+    match /reports/{reportId} {
+      // Read: Admin, superAdmin, or report creator if staff
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Create: All authenticated users
+      allow create: if isAuthenticated() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Update: Creator or admin
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Delete: Admin only
+      allow delete: if isAdmin();
+    }
+
+    // Default: Deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
