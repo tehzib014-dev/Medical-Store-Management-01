@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import { ShieldAlert, RefreshCw } from 'lucide-react';
 
 export default class ErrorBoundary extends Component {

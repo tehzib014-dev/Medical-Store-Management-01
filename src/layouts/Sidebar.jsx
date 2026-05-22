@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { 
-  LayoutDashboard, Users, Box, ShoppingCart, 
+  LayoutDashboard, Box, ShoppingCart, 
   Settings, LogOut, FileText, FileBarChart, 
   Truck, ShoppingBag, X
 } from 'lucide-react';

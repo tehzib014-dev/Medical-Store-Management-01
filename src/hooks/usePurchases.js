@@ -31,14 +31,11 @@ let fallbackPurchases = [
 let isUsingFallback = false;
 
 export default function usePurchases() {
-  const [purchases, setPurchases] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [purchases, setPurchases] = useState(isUsingFallback ? [...fallbackPurchases] : []);
+  const [loading, setLoading] = useState(!isUsingFallback);
 
   useEffect(() => {
     if (isUsingFallback) {
-      setPurchases([...fallbackPurchases]);
-      setLoading(false);
       return;
     }
 
@@ -74,6 +71,6 @@ export default function usePurchases() {
   return {
     purchases,
     loading,
-    error
+    error: null
   };
 }

@@ -1,5 +1,5 @@
 import { X, Printer, CheckCircle } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 export default function ReceiptModal({ isOpen, onClose, invoice }) {
   // Prevent background scrolling
@@ -13,6 +13,11 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
+
+  const receiptDate = useMemo(() => {
+    if (!invoice) return '';
+    return new Date(invoice.createdAt || Date.now()).toLocaleString();
+  }, [invoice]);
 
   if (!isOpen || !invoice) return null;
 
@@ -94,7 +99,7 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
               </div>
               <div className="flex justify-between">
                 <span>Date:</span>
-                <span>{new Date(invoice.createdAt || Date.now()).toLocaleString()}</span>
+                <span>{receiptDate}</span>
               </div>
               <div className="flex justify-between">
                 <span>Cashier:</span>

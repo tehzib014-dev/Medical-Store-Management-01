@@ -40,15 +40,12 @@ let fallbackSuppliers = [
 let isUsingFallback = false;
 
 export default function useSuppliers() {
-  const [suppliers, setSuppliers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [suppliers, setSuppliers] = useState(isUsingFallback ? [...fallbackSuppliers] : []);
+  const [loading, setLoading] = useState(!isUsingFallback);
   const toast = useToast();
 
   useEffect(() => {
     if (isUsingFallback) {
-      setSuppliers([...fallbackSuppliers]);
-      setLoading(false);
       return;
     }
 
@@ -137,7 +134,7 @@ export default function useSuppliers() {
   return {
     suppliers,
     loading,
-    error,
+    error: null,
     addSupplier,
     editSupplier,
     removeSupplier

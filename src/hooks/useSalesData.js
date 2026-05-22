@@ -35,14 +35,11 @@ let fallbackInvoices = [
 let isUsingFallback = false;
 
 export default function useSalesData() {
-  const [invoices, setInvoices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [invoices, setInvoices] = useState(isUsingFallback ? [...fallbackInvoices] : []);
+  const [loading, setLoading] = useState(!isUsingFallback);
 
   useEffect(() => {
     if (isUsingFallback) {
-      setInvoices([...fallbackInvoices]);
-      setLoading(false);
       return;
     }
 
@@ -79,6 +76,6 @@ export default function useSalesData() {
   return {
     invoices,
     loading,
-    error
+    error: null
   };
 }

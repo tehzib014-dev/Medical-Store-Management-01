@@ -3,6 +3,7 @@
 
 import { AUTH_CONFIG } from '../../utils/authConstants.js';
 
+// eslint-disable-next-line no-unused-vars
 const JWT_SECRET = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_JWT_SECRET : null) || 'your-super-secret-key-change-in-production';
 const JWT_ISSUER = 'medical-store-auth';
 const JWT_AUDIENCE = 'medical-store-app';
@@ -31,14 +32,17 @@ export const createJWT = (payload, expiresIn = AUTH_CONFIG.SESSION_EXPIRY_MS / 1
 /**
  * Decode JWT token (without verification)
  * @param {string} token - JWT token to decode
+ * @param {boolean} silent - Whether to suppress console error logging
  * @returns {Object|null} - Decoded token or null
  */
-export const decodeJWT = (token) => {
+export const decodeJWT = (token, silent = false) => {
   try {
     const decoded = JSON.parse(atob(token));
     return decoded;
   } catch (error) {
-    console.error('Error decoding token:', error);
+    if (!silent) {
+      console.error('Error decoding token:', error);
+    }
     return null;
   }
 };
@@ -50,7 +54,7 @@ export const decodeJWT = (token) => {
  */
 export const verifyJWT = (token) => {
   try {
-    const payload = decodeJWT(token);
+    const payload = decodeJWT(token, true);
 
     if (!payload) {
       return {
@@ -101,12 +105,12 @@ export const verifyJWT = (token) => {
  */
 export const isTokenExpired = (token) => {
   try {
-    const payload = decodeJWT(token);
+    const payload = decodeJWT(token, true);
     if (!payload) return true;
 
     const now = Math.floor(Date.now() / 1000);
     return payload.exp < now;
-  } catch (error) {
+  } catch {
     return true;
   }
 };
@@ -118,13 +122,13 @@ export const isTokenExpired = (token) => {
  */
 export const getTokenExpiresIn = (token) => {
   try {
-    const payload = decodeJWT(token);
+    const payload = decodeJWT(token, true);
     if (!payload) return null;
 
     const now = Math.floor(Date.now() / 1000);
     const expiresIn = payload.exp - now;
     return expiresIn > 0 ? expiresIn : 0;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -178,7 +182,7 @@ export const shouldRefreshToken = (token, bufferMs = AUTH_CONFIG.TOKEN_REFRESH_B
 
     const bufferSeconds = bufferMs / 1000;
     return expiresIn < bufferSeconds;
-  } catch (error) {
+  } catch {
     return true;
   }
 };
@@ -192,7 +196,7 @@ export const isValidTokenStructure = (token) => {
   if (!token || typeof token !== 'string') return false;
 
   try {
-    const payload = decodeJWT(token);
+    const payload = decodeJWT(token, true);
     return (
       payload &&
       typeof payload === 'object' &&
@@ -200,7 +204,7 @@ export const isValidTokenStructure = (token) => {
       'exp' in payload &&
       'iat' in payload
     );
-  } catch (error) {
+  } catch {
     return false;
   }
 };

@@ -4,7 +4,7 @@ import useSalesData from '../hooks/useSalesData';
 import useMedicines from '../hooks/useMedicines';
 import { 
   DollarSign, TrendingUp, Package, AlertTriangle, 
-  XOctagon, Sparkles, Clock, ShieldAlert, Plus, 
+  XOctagon, Sparkles, Clock, ShieldAlert, Search, Plus, 
   Trash2, UserCheck, UserX, Mail, Lock, User
 } from 'lucide-react';
 import { 
@@ -45,7 +45,7 @@ export default function AdminDashboard() {
       setStaffLoading(true);
       const data = await getStaffUsers();
       setStaffUsers(data);
-    } catch (err) {
+    } catch {
       toast.error("Failed to load staff profiles.");
     } finally {
       setStaffLoading(false);
@@ -54,6 +54,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     loadStaffProfiles();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 1. Create Staff User Account
@@ -78,7 +79,7 @@ export default function AdminDashboard() {
       const nextStatus = await toggleStaffStatus(uid, currentStatus);
       toast.success(`${name}'s account is now ${nextStatus ? 'Active' : 'Disabled'}.`);
       loadStaffProfiles(); // Refresh the list
-    } catch (err) {
+    } catch {
       toast.error("Failed to toggle account status.");
     }
   };
@@ -92,7 +93,7 @@ export default function AdminDashboard() {
       await deleteStaffAccount(uid);
       toast.success(`${name}'s account has been successfully removed.`);
       loadStaffProfiles(); // Refresh the list
-    } catch (err) {
+    } catch {
       toast.error("Failed to remove staff account.");
     }
   };

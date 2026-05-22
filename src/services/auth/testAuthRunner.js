@@ -1,3 +1,4 @@
+/* global process, Buffer */
 // Automated Test Runner for Authentication Utilities (tokenUtils)
 // Validates cryptographic safety, signature structures, and session lifecycles
 
@@ -16,10 +17,10 @@ import {
 
 // Setup polyfill for older node runtimes lacking global btoa/atob
 if (typeof btoa === 'undefined') {
-  global.btoa = (str) => Buffer.from(str, 'binary').toString('base64');
+  globalThis.btoa = (str) => Buffer.from(str, 'binary').toString('base64');
 }
 if (typeof atob === 'undefined') {
-  global.atob = (str) => Buffer.from(str, 'base64').toString('binary');
+  globalThis.atob = (str) => Buffer.from(str, 'base64').toString('binary');
 }
 
 const runTests = () => {

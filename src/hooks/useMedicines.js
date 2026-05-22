@@ -85,15 +85,12 @@ let fallbackMedicines = [
 let isUsingFallback = false;
 
 export default function useMedicines() {
-  const [medicines, setMedicines] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [medicines, setMedicines] = useState(isUsingFallback ? [...fallbackMedicines] : []);
+  const [loading, setLoading] = useState(!isUsingFallback);
   const toast = useToast();
 
   useEffect(() => {
     if (isUsingFallback) {
-      setMedicines([...fallbackMedicines]);
-      setLoading(false);
       return;
     }
 
@@ -184,7 +181,7 @@ export default function useMedicines() {
   return {
     medicines,
     loading,
-    error,
+    error: null,
     addMedicine,
     editMedicine,
     removeMedicine

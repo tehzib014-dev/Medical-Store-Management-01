@@ -11,10 +11,7 @@ import {
   useReactTable, getCoreRowModel, getPaginationRowModel, 
   getSortedRowModel, getFilteredRowModel, flexRender 
 } from '@tanstack/react-table';
-import { 
-  Calendar, Download, TrendingUp, DollarSign, 
-  ShoppingBag, Users, ChevronLeft, ChevronRight, Eye 
-} from 'lucide-react';
+import { Calendar, Download, TrendingUp, DollarSign, ShoppingBag, Users, ChevronLeft, ChevronRight, Eye, Search } from 'lucide-react';
 
 export default function Reports() {
   const { invoices, loading: salesLoading } = useSalesData();

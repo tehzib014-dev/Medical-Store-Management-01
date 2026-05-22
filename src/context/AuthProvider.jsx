@@ -1,11 +1,10 @@
 // AuthProvider Component
 // Provides authentication context to entire app
 
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { AuthContext } from './useAuth';
 import sessionManager from '../../services/session/sessionManager';
 import authService from '../../services/auth/authService';
-import { AUTH_CONFIG } from '../../utils/authConstants';
 import { shouldRefreshToken, getTokenExpiresIn } from '../../services/auth/tokenUtils';
 
 export const AuthProvider = ({ children }) => {
@@ -15,7 +14,68 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [isSessionValid, setIsSessionValid] = useState(false);
 
-  // Initialize auth on mount
+  /**
+   * Logout user
+   */
+  const handleLogout = useCallback(async (reason = 'User logout') => {
+    setLoading(true);
+    console.log('Logging out:', reason);
+
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error('Error during logout:', err);
+    } finally {
+      setSession(null);
+      setUser(null);
+      setIsSessionValid(false);
+      setError(null);
+      setLoading(false);
+    }
+  }, []);
+
+  /**
+   * Refresh session
+   */
+  const refreshSession = useCallback(async () => {
+    try {
+      const currentSession = sessionManager.getCurrentSession();
+      if (!currentSession) return;
+
+      await sessionManager.refreshAccessToken(currentSession.sessionId);
+      await sessionManager.updateSessionActivity(currentSession.sessionId);
+    } catch (err) {
+      console.error('Error refreshing session:', err);
+      handleLogout('Token refresh failed');
+    }
+  }, [handleLogout]);
+
+  /**
+   * Login user
+   */
+  const handleLogin = useCallback(async (email, password, role) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const result = await authService.login(email, password, role);
+
+      if (result.success) {
+        setSession(result.session);
+        setUser(result.user);
+        setIsSessionValid(true);
+        return result;
+      }
+    } catch (err) {
+      const errorMsg = err.message || 'Login failed';
+      setError(errorMsg);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initialize auth on mount and set up session validation interval
   useEffect(() => {
     const initializeAuth = () => {
       const currentSession = sessionManager.getCurrentSession();
@@ -68,67 +128,7 @@ export const AuthProvider = ({ children }) => {
     }, 60000); // Check every minute
 
     return () => clearInterval(sessionCheckInterval);
-  }, []);
-
-  /**
-   * Login user
-   */
-  const handleLogin = useCallback(async (email, password, role) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const result = await authService.login(email, password, role);
-
-      if (result.success) {
-        setSession(result.session);
-        setUser(result.user);
-        setIsSessionValid(true);
-        return result;
-      }
-    } catch (err) {
-      const errorMsg = err.message || 'Login failed';
-      setError(errorMsg);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  /**
-   * Logout user
-   */
-  const handleLogout = useCallback(async (reason = 'User logout') => {
-    setLoading(true);
-
-    try {
-      await authService.logout();
-    } catch (err) {
-      console.error('Error during logout:', err);
-    } finally {
-      setSession(null);
-      setUser(null);
-      setIsSessionValid(false);
-      setError(null);
-      setLoading(false);
-    }
-  }, []);
-
-  /**
-   * Refresh session
-   */
-  const refreshSession = useCallback(async () => {
-    try {
-      const currentSession = sessionManager.getCurrentSession();
-      if (!currentSession) return;
-
-      const newToken = await sessionManager.refreshAccessToken(currentSession.sessionId);
-      await sessionManager.updateSessionActivity(currentSession.sessionId);
-    } catch (err) {
-      console.error('Error refreshing session:', err);
-      handleLogout('Token refresh failed');
-    }
-  }, [handleLogout]);
+  }, [handleLogout, refreshSession]);
 
   /**
    * Check if user has permission

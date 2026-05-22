@@ -5,8 +5,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  updateProfile,
-  getAuth
+  updateProfile
 } from 'firebase/auth';
 import { db, auth } from '../../firebase/firebase';
 import {
@@ -17,15 +16,11 @@ import {
   updateDoc,
   query,
   where,
-  getDocs,
-  serverTimestamp,
-  increment,
-  Timestamp
+  getDocs
 } from 'firebase/firestore';
 import sessionManager from '../session/sessionManager';
 import auditLogger from './auditLogger';
 import {
-  ROLES,
   ROLE_PERMISSIONS,
   AUTH_CONFIG,
   ACCOUNT_STATUS,
@@ -456,7 +451,7 @@ class AuthService {
       });
 
       // Revoke all sessions
-      const revokedCount = await sessionManager.revokeAllUserSessions(uid, disabledBy);
+      await sessionManager.revokeAllUserSessions(uid, disabledBy);
 
       // Log action
       await auditLogger.logAccountDisable(
@@ -529,7 +524,7 @@ class AuthService {
       const response = await fetch('https://api.ipify.org?format=json');
       const data = await response.json();
       return data.ip || 'unknown';
-    } catch (error) {
+    } catch {
       return 'unknown';
     }
   }
