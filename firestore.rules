@@ -279,6 +279,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // SETTINGS Collection
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
     // Default: Deny all
     match /{document=**} {
       allow read, write: if false;

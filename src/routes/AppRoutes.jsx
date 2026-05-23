@@ -12,9 +12,11 @@ const Login = lazy(() => import('../pages/Login'));
 const Unauthorized = lazy(() => import('../pages/Unauthorized'));
 const Medicines = lazy(() => import('../pages/Medicines'));
 const Billing = lazy(() => import('../pages/Billing'));
+const Sales = lazy(() => import('../pages/Sales'));
 const Reports = lazy(() => import('../pages/Reports'));
 const Suppliers = lazy(() => import('../pages/Suppliers'));
 const Purchases = lazy(() => import('../pages/Purchases'));
+const Settings = lazy(() => import('../pages/Settings'));
 
 // Dynamic index redirection based on user role
 function IndexRedirect() {
@@ -59,7 +61,7 @@ export default function AppRoutes() {
             {/* Shared Staff Access Features */}
             <Route path="/billing" element={<Billing />} />
             <Route path="/medicines" element={<Medicines />} />
-            <Route path="/sales" element={<PlaceholderPage title="Sales" />} />
+            <Route path="/sales" element={<Sales />} />
             
             {/* Staff Only Dashboard */}
             <Route element={<StaffRoute />}>
@@ -72,7 +74,7 @@ export default function AppRoutes() {
               <Route path="/purchases" element={<Purchases />} />
               <Route path="/suppliers" element={<Suppliers />} />
               <Route path="/reports" element={<Reports />} />
-              <Route path="/settings" element={<PlaceholderPage title="Settings (Admin Only)" />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/staff-management" element={<PlaceholderPage title="Staff Management (Admin Only)" />} />
             </Route>
           </Route>

@@ -28,11 +28,11 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm transition-opacity" 
+      <div
+        className="fixed inset-0 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
-      
+
       {/* Printable CSS Hook */}
       <style>{`
         @media print {
@@ -67,27 +67,27 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
             <CheckCircle className="w-5 h-5 text-emerald-500" />
             <h2 className="text-lg font-bold text-slate-800 dark:text-white">Sale Completed</h2>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-dark-border transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        
+
         {/* Scrollable Body containing Receipt preview */}
         <div className="p-6 overflow-y-auto flex-1 bg-slate-50 dark:bg-dark-bg/50">
-          
+
           {/* Printable Receipt Area */}
-          <div 
-            id="printable-receipt-area" 
+          <div
+            id="printable-receipt-area"
             className="bg-white text-slate-800 p-6 rounded-lg border border-slate-200 shadow-sm font-mono text-xs w-full select-text"
           >
             {/* Pharmacy Header */}
             <div className="text-center space-y-1 mb-4">
-              <h1 className="text-base font-bold tracking-wider">MEDISTORE PHARMACY</h1>
-              <p className="text-[10px] text-slate-500">123 Health Ave, Medical District</p>
-              <p className="text-[10px] text-slate-500">Tel: +1 (555) 019-2834</p>
+              <h1 className="text-base font-bold tracking-wider">Al-QAIM PHARMACY</h1>
+              <p className="text-[10px] text-slate-500">Mithial, Tehsil Jand, District Attock</p>
+              <p className="text-[10px] text-slate-500">Tel: +92 (311) 005-4197</p>
               <p className="text-[10px] text-slate-500">*** SALES RECEIPT ***</p>
             </div>
 
@@ -116,7 +116,7 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
                   <span className="w-16 text-right">Amount</span>
                 </div>
               </div>
-              
+
               {invoice.medicines.map((item, index) => (
                 <div key={index} className="flex justify-between items-start gap-2">
                   <div className="flex-1">
@@ -165,14 +165,14 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
 
         {/* Footer actions */}
         <div className="flex items-center gap-3 p-5 border-t border-slate-200 dark:border-dark-border shrink-0 bg-slate-50 dark:bg-dark-card/50">
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={onClose}
             className="flex-1 px-4 py-2.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-dark-border transition-colors text-sm"
           >
             Close POS
           </button>
-          <button 
+          <button
             onClick={handlePrint}
             className="flex-1 btn-primary flex items-center justify-center gap-2 py-2.5 text-sm"
           >
