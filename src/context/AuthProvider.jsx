@@ -3,11 +3,13 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { AuthContext } from './useAuth';
+import { useSystemSettings } from './SettingsContext';
 import sessionManager from '../../services/session/sessionManager';
 import authService from '../../services/auth/authService';
 import { shouldRefreshToken, getTokenExpiresIn } from '../../services/auth/tokenUtils';
 
 export const AuthProvider = ({ children }) => {
+  const { settings } = useSystemSettings();
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -117,7 +119,8 @@ export const AuthProvider = ({ children }) => {
       }
 
       // Check for idle timeout
-      if (sessionManager.isSessionIdle()) {
+      const idleTimeoutMs = settings ? settings.idleTimeoutMinutes * 60 * 1000 : undefined;
+      if (sessionManager.isSessionIdle(idleTimeoutMs)) {
         handleLogout('Session idle timeout');
       }
 
@@ -128,7 +131,7 @@ export const AuthProvider = ({ children }) => {
     }, 60000); // Check every minute
 
     return () => clearInterval(sessionCheckInterval);
-  }, [handleLogout, refreshSession]);
+  }, [handleLogout, refreshSession, settings]);
 
   /**
    * Check if user has permission

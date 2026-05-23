@@ -1,12 +1,14 @@
 import { AlertTriangle, Clock, Edit2, Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useSystemSettings } from '../../context/SettingsContext';
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
 export default function MedicineTable({ medicines, onEdit, onDelete }) {
+  const { settings } = useSystemSettings();
   const isExpired = (dateString) => {
     if (!dateString) return false;
     return new Date(dateString) < new Date();
@@ -15,9 +17,9 @@ export default function MedicineTable({ medicines, onEdit, onDelete }) {
   const isExpiringSoon = (dateString) => {
     if (!dateString) return false;
     const expiry = new Date(dateString);
-    const threeMonthsFromNow = new Date();
-    threeMonthsFromNow.setMonth(threeMonthsFromNow.getMonth() + 3);
-    return expiry > new Date() && expiry <= threeMonthsFromNow;
+    const warningDate = new Date();
+    warningDate.setMonth(warningDate.getMonth() + (settings?.expiryWarningMonths || 3));
+    return expiry > new Date() && expiry <= warningDate;
   };
 
   if (medicines.length === 0) {
@@ -59,11 +61,11 @@ export default function MedicineTable({ medicines, onEdit, onDelete }) {
               <td className="px-6 py-4 text-right">
                 <div className={cn(
                   "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium",
-                  medicine.quantity <= 10 
+                  medicine.quantity <= (settings?.lowStockThreshold || 10)
                     ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400"
                     : "text-slate-700 dark:text-slate-300"
                 )}>
-                  {medicine.quantity <= 10 && <AlertTriangle className="w-4 h-4" />}
+                  {medicine.quantity <= (settings?.lowStockThreshold || 10) && <AlertTriangle className="w-4 h-4" />}
                   {medicine.quantity}
                 </div>
               </td>

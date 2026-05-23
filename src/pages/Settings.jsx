@@ -30,46 +30,27 @@ const defaultSettings = {
   receiptFooter: "Thank you for your visit!\nMedicines cannot be returned without a valid receipt.\nStay Healthy!"
 };
 
+import { useSystemSettings } from '../context/SettingsContext';
+
 export default function Settings() {
   const toast = useToast();
+  const { settings: globalSettings, loading: contextLoading, updateSettingsState } = useSystemSettings();
   
   // Settings values state
-  const [settings, setSettings] = useState(defaultSettings);
-  const [originalSettings, setOriginalSettings] = useState(defaultSettings);
+  const [settings, setSettings] = useState(globalSettings);
+  const [originalSettings, setOriginalSettings] = useState(globalSettings);
   
   // Loading & Saving states
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
   // Tab control state
   const [activeTab, setActiveTab] = useState('profile'); // profile, inventory, security, receipt
 
-  // Load settings on component mount
+  // Synchronize local states with global context settings (e.g. on first load)
   useEffect(() => {
-    async function loadSettings() {
-      try {
-        const data = await getDocument(COLLECTIONS.SETTINGS, 'system');
-        if (data) {
-          // Merge defaults with loaded data to handle newly added fields
-          const merged = { ...defaultSettings, ...data };
-          setSettings(merged);
-          setOriginalSettings(merged);
-        } else {
-          // Initialize system settings in db if it doesn't exist
-          await setDocument(COLLECTIONS.SETTINGS, 'system', defaultSettings);
-          setSettings(defaultSettings);
-          setOriginalSettings(defaultSettings);
-        }
-      } catch (error) {
-        console.warn("[Firestore Fallback] Failed to fetch settings from DB, loading secure in-memory default parameters.", error);
-        toast.info("Using default system configurations (Local Offline Mode).");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadSettings();
-  }, [toast]);
+    setSettings(globalSettings);
+    setOriginalSettings(globalSettings);
+  }, [globalSettings]);
 
   // Handle input changes
   const handleInputChange = (category, field, value) => {
@@ -92,6 +73,7 @@ export default function Settings() {
     try {
       await setDocument(COLLECTIONS.SETTINGS, 'system', settings);
       setOriginalSettings(settings);
+      updateSettingsState(settings);
       toast.success("System configurations updated successfully.");
     } catch (error) {
       console.error("Failed to update settings in DB:", error);
@@ -107,7 +89,7 @@ export default function Settings() {
     toast.info("Changes discarded.");
   };
 
-  if (loading) {
+  if (contextLoading) {
     return (
       <div className="p-12 text-center card flex flex-col items-center justify-center min-h-[400px]">
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600 mb-3"></div>

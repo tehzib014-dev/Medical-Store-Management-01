@@ -3,10 +3,12 @@ import useMedicines from '../hooks/useMedicines';
 import MedicineTable from '../features/inventory/MedicineTable';
 import MedicineModal from '../features/inventory/MedicineModal';
 import MedicineForm from '../features/inventory/MedicineForm';
+import { useSystemSettings } from '../context/SettingsContext';
 import { Plus, Search, Filter, AlertTriangle, ShieldCheck, Clock, Archive } from 'lucide-react';
 
 export default function Medicines() {
   const { medicines, loading, error, addMedicine, editMedicine, removeMedicine } = useMedicines();
+  const { settings } = useSystemSettings();
   
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -31,9 +33,9 @@ export default function Medicines() {
   const isExpiringSoon = (dateString) => {
     if (!dateString) return false;
     const expiry = new Date(dateString);
-    const threeMonthsFromNow = new Date();
-    threeMonthsFromNow.setMonth(threeMonthsFromNow.getMonth() + 3);
-    return expiry > new Date() && expiry <= threeMonthsFromNow;
+    const warningDate = new Date();
+    warningDate.setMonth(warningDate.getMonth() + (settings?.expiryWarningMonths || 3));
+    return expiry > new Date() && expiry <= warningDate;
   };
 
   // Filtered and searched medicines list
@@ -52,7 +54,7 @@ export default function Medicines() {
       // 3. Stock Status Match
       let matchesStock = true;
       if (stockFilter === 'low') {
-        matchesStock = med.quantity <= 10;
+        matchesStock = med.quantity <= (settings?.lowStockThreshold || 10);
       } else if (stockFilter === 'expired') {
         matchesStock = isExpired(med.expiryDate);
       } else if (stockFilter === 'expiring-soon') {
@@ -61,7 +63,7 @@ export default function Medicines() {
 
       return matchesSearch && matchesCategory && matchesStock;
     });
-  }, [medicines, searchQuery, categoryFilter, stockFilter]);
+  }, [medicines, searchQuery, categoryFilter, stockFilter, settings?.lowStockThreshold, settings?.expiryWarningMonths]);
 
   // Pagination logic
   const paginatedMedicines = useMemo(() => {
@@ -79,13 +81,13 @@ export default function Medicines() {
     let expiringSoon = 0;
 
     medicines.forEach(med => {
-      if (med.quantity <= 10) lowStock++;
+      if (med.quantity <= (settings?.lowStockThreshold || 10)) lowStock++;
       if (isExpired(med.expiryDate)) expired++;
       else if (isExpiringSoon(med.expiryDate)) expiringSoon++;
     });
 
     return { totalItems, lowStock, expired, expiringSoon };
-  }, [medicines]);
+  }, [medicines, settings?.lowStockThreshold]);
 
   // Handlers
   const handleOpenAddModal = () => {

@@ -3,6 +3,7 @@ import useMedicines from '../hooks/useMedicines';
 import { processCheckout } from '../services/billing';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useSystemSettings } from '../context/SettingsContext';
 import ReceiptModal from '../features/billing/ReceiptModal';
 import { Search, ShoppingCart, Trash2, Plus, Minus, CreditCard, Tag, AlertTriangle, Sparkles, Barcode } from 'lucide-react';
 
@@ -10,6 +11,7 @@ export default function Billing() {
   const { medicines, loading } = useMedicines();
   const { currentUser } = useAuth();
   const toast = useToast();
+  const { settings } = useSystemSettings();
   
   // Cart state
   const [cart, setCart] = useState([]);
@@ -42,9 +44,9 @@ export default function Billing() {
   const isExpiringSoon = (dateString) => {
     if (!dateString) return false;
     const expiry = new Date(dateString);
-    const threeMonthsFromNow = new Date();
-    threeMonthsFromNow.setMonth(threeMonthsFromNow.getMonth() + 3);
-    return expiry > new Date() && expiry <= threeMonthsFromNow;
+    const warningDate = new Date();
+    warningDate.setMonth(warningDate.getMonth() + (settings?.expiryWarningMonths || 3));
+    return expiry > new Date() && expiry <= warningDate;
   };
 
   // 1. Barcode scanner detection
@@ -125,12 +127,12 @@ export default function Billing() {
   // 4. Cart calculations
   const totals = useMemo(() => {
     const subtotal = cart.reduce((acc, curr) => acc + (curr.salePrice * curr.quantity), 0);
-    const taxRate = 0.05; // flat 5% tax
+    const taxRate = (settings?.taxRate || 5) / 100;
     const tax = subtotal * taxRate;
     const total = Math.max(0, subtotal + tax - discount);
     
     return { subtotal, tax, discount, total };
-  }, [cart, discount]);
+  }, [cart, discount, settings?.taxRate]);
 
   // 5. Filter medicines catalog on search input
   const filteredCatalog = useMemo(() => {

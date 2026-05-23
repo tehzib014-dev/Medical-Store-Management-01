@@ -29,6 +29,7 @@ export async function processCheckout(cart, totals, createdBy) {
     })),
     subtotal: totals.subtotal,
     tax: totals.tax,
+    taxRate: totals.taxPercent || 5, // Store transaction-specific tax rate percentage
     discount: totals.discount,
     total: totals.total,
     createdBy,

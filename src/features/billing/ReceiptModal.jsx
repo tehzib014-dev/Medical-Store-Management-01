@@ -1,7 +1,9 @@
 import { X, Printer, CheckCircle } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { useSystemSettings } from '../../context/SettingsContext';
 
 export default function ReceiptModal({ isOpen, onClose, invoice }) {
+  const { settings } = useSystemSettings();
   // Prevent background scrolling
   useEffect(() => {
     if (isOpen) {
@@ -85,9 +87,9 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
           >
             {/* Pharmacy Header */}
             <div className="text-center space-y-1 mb-4">
-              <h1 className="text-base font-bold tracking-wider">Al-QAIM PHARMACY</h1>
-              <p className="text-[10px] text-slate-500">Mithial, Tehsil Jand, District Attock</p>
-              <p className="text-[10px] text-slate-500">Tel: +92 (311) 005-4197</p>
+              <h1 className="text-base font-bold tracking-wider">{settings.receiptHeader || settings.storeName}</h1>
+              <p className="text-[10px] text-slate-500">{settings.storeAddress}</p>
+              <p className="text-[10px] text-slate-500">Tel: {settings.storePhone}</p>
               <p className="text-[10px] text-slate-500">*** SALES RECEIPT ***</p>
             </div>
 
@@ -154,10 +156,8 @@ export default function ReceiptModal({ isOpen, onClose, invoice }) {
             </div>
 
             {/* Footer note */}
-            <div className="text-center mt-6 pt-4 border-t border-dashed border-slate-200 space-y-1">
-              <p className="text-[10px] font-semibold">Thank you for your visit!</p>
-              <p className="text-[9px] text-slate-400">Medicines cannot be returned without a valid receipt.</p>
-              <p className="text-[9px] text-slate-400">Stay Healthy!</p>
+            <div className="text-center mt-6 pt-4 border-t border-dashed border-slate-200 text-[9px] text-slate-400 whitespace-pre-line leading-relaxed">
+              {settings.receiptFooter}
             </div>
           </div>
 
